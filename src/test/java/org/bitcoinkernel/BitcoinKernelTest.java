@@ -391,41 +391,34 @@ public class BitcoinKernelTest {
         // Test 1: Old-style P2PKH transaction
         String scriptPubkey1 = "76a9144bfbaf6afb76cc5771bc6404810d1cc041a6933988ac";
         String tx1 = "02000000013f7cebd65c27431a90bba7f796914fe8cc2ddfc3f2cbd6f7e5f2fc854534da95000000006b483045022100de1ac3bcdfb0332207c4a91f3832bd2c2915840165f876ab47c5f8996b971c3602201c6c053d750fadde599e6f5c4e1963df0f01fc0d97815e8157e3d59fe09ca30d012103699b464d1d8bc9e47d4fb1cdaa89a1c5783d68363c4dbc4b524ed3d857148617feffffff02836d3c01000000001976a914fc25d6d5c94003bf5b0c7b640a248e2c637fcfb088ac7ada8202000000001976a914fbed3d9b11183209a57999d54d59f67c019e756c88ac6acb0700";
-        assertDoesNotThrow(() -> {
-            verifyTest(scriptPubkey1, tx1, 0, 0);
-        }, "Old-style transaction verification should succeed");
+        assertTrue(verifyTest(scriptPubkey1, tx1, 0, 0),
+            "Old-style transaction verification should return true");
 
         // Test 2: Segwit P2SH transaction
         String scriptPubkey2 = "a91434c06f8c87e355e123bdc6dda4ffabc64b6989ef87";
         String tx2 = "01000000000101d9fd94d0ff0026d307c994d0003180a5f248146efb6371d040c5973f5f66d9df0400000017160014b31b31a6cb654cfab3c50567bcf124f48a0beaecffffffff012cbd1c000000000017a914233b74bf0823fa58bbbd26dfc3bb4ae715547167870247304402206f60569cac136c114a58aedd80f6fa1c51b49093e7af883e605c212bdafcd8d202200e91a55f408a021ad2631bc29a67bd6915b2d7e9ef0265627eabd7f7234455f6012103e7e802f50344303c76d12c089c8724c1b230e3b745693bbe16aad536293d15e300000000";
-        assertDoesNotThrow(() -> {
-            verifyTest(scriptPubkey2, tx2, 1900000, 0);
-        }, "Segwit P2SH transaction verification should succeed");
+        assertTrue(verifyTest(scriptPubkey2, tx2, 1900000, 0),
+            "Segwit P2SH transaction verification should return true");
 
         // Test 3: Native Segwit transaction
         String scriptPubkey3 = "0020701a8d401c84fb13e6baf169d59684e17abd9fa216c8cc5b9fc63d622ff8c58d";
         String tx3 = "010000000001011f97548fbbe7a0db7588a66e18d803d0089315aa7d4cc28360b6ec50ef36718a0100000000ffffffff02df1776000000000017a9146c002a686959067f4866b8fb493ad7970290ab728757d29f0000000000220020701a8d401c84fb13e6baf169d59684e17abd9fa216c8cc5b9fc63d622ff8c58d04004730440220565d170eed95ff95027a69b313758450ba84a01224e1f7f130dda46e94d13f8602207bdd20e307f062594022f12ed5017bbf4a055a06aea91c10110a0e3bb23117fc014730440220647d2dc5b15f60bc37dc42618a370b2a1490293f9e5c8464f53ec4fe1dfe067302203598773895b4b16d37485cbe21b337f4e4b650739880098c592553add7dd4355016952210375e00eb72e29da82b89367947f29ef34afb75e8654f6ea368e0acdfd92976b7c2103a1b26313f430c4b15bb1fdce663207659d8cac749a0e53d70eff01874496feff2103c96d495bfdd5ba4145e3e046fee45e84a8a48ad05bd8dbb395c011a32cf9f88053ae00000000";
-        assertDoesNotThrow(() -> {
-            verifyTest(scriptPubkey3, tx3, 18393430, 0);
-        }, "Native Segwit transaction verification should succeed");
+        assertTrue(verifyTest(scriptPubkey3, tx3, 18393430, 0),
+            "Native Segwit transaction verification should return true");
 
-        // Test 4: Wrong signature (error expected)
+        // Test 4: Wrong signature (false expected)
         String scriptPubkey4 = "76a9144bfbaf6afb76cc5771bc6404810d1cc041a6933988ff"; // Changed last byte
-        KernelTypes.KernelException e = assertThrows(KernelTypes.KernelException.class, () -> {
-            verifyTest(scriptPubkey4, tx1, 0, 0);
-        }, "Wrong signature should fail verification");
-        assertEquals(KernelTypes.KernelException.ScriptVerifyError.INVALID, e.getScriptVerifyError());
+        assertFalse(verifyTest(scriptPubkey4, tx1, 0, 0),
+            "Wrong signature should return false");
 
-        // Test 5: Wrong amount (error expected)
-        assertThrows(KernelTypes.KernelException.class, () -> {
-            verifyTest(scriptPubkey2, tx2, 900000, 0); // Wrong amount
-        }, "Wrong amount should fail verification");
+        // Test 5: Wrong amount (false expected)
+        assertFalse(verifyTest(scriptPubkey2, tx2, 900000, 0),
+            "Wrong amount should return false");
 
-        // Test 6: Wrong segwit data (error expected)
+        // Test 6: Wrong segwit data (false expected)
         String scriptPubkey6 = "0020701a8d401c84fb13e6baf169d59684e17abd9fa216c8cc5b9fc63d622ff8c58f"; // Changed last byte
-        assertThrows(KernelTypes.KernelException.class, () -> {
-            verifyTest(scriptPubkey6, tx3, 18393430, 0);
-        }, "Wrong segwit data should fail verification");
+        assertFalse(verifyTest(scriptPubkey6, tx3, 18393430, 0),
+            "Wrong segwit data should return false");
 
         System.out.println("Script verify test passed");
     }
@@ -433,14 +426,13 @@ public class BitcoinKernelTest {
     /**
      * Helper method for script verification tests
      */
-    private void verifyTest(String scriptPubkeyHex, String txHex, long amount, int inputIndex) throws Exception {
+    private boolean verifyTest(String scriptPubkeyHex, String txHex, long amount, int inputIndex) throws Exception {
         byte[] scriptBytes = hexToBytes(scriptPubkeyHex);
         byte[] txBytes = hexToBytes(txHex);
 
         try (ScriptPubkey scriptPubkey = new ScriptPubkey(scriptBytes);
              Transaction tx = new Transaction(txBytes)) {
 
-            // Use VERIFY_ALL_PRE_TAPROOT flags
             int flags = ScriptVerificationFlags.SCRIPT_VERIFY_P2SH |
                        ScriptVerificationFlags.SCRIPT_VERIFY_DERSIG |
                        ScriptVerificationFlags.SCRIPT_VERIFY_NULLDUMMY |
@@ -448,7 +440,7 @@ public class BitcoinKernelTest {
                        ScriptVerificationFlags.SCRIPT_VERIFY_CHECKSEQUENCEVERIFY |
                        ScriptVerificationFlags.SCRIPT_VERIFY_WITNESS;
 
-            scriptPubkey.verify(amount, tx, new TransactionOutput[0], inputIndex, flags);
+            return scriptPubkey.verify(amount, tx, new TransactionOutput[0], inputIndex, flags);
         }
     }
 
