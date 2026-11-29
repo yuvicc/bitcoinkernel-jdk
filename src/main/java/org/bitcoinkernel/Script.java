@@ -78,7 +78,7 @@ public class Script {
             this.ownsMemory = ownsMemory;
         }
 
-        public int verify(long amount, Transaction txTo, TransactionOutput[] spentOutputs,
+        public boolean verify(long amount, Transaction txTo, TransactionOutput[] spentOutputs,
                 int inputIndex, int flags) throws KernelTypes.KernelException {
             checkClosed();
             txTo.checkClosed();
@@ -87,6 +87,22 @@ public class Script {
                 throw new IndexOutOfBoundsException(
                     "Input index " + inputIndex + " is out of bounds for transaction with " +
                     txTo.countInputs() + " inputs");
+            }
+
+            if ((flags & ~ScriptVerificationFlags.SCRIPT_VERIFY_ALL) != 0) {
+                throw new IllegalArgumentException("Invalid script verification flags: " + flags);
+            }
+
+            if (spentOutputs != null) {
+                if (spentOutputs.length > 0 && spentOutputs.length != txTo.countInputs()) {
+                    throw new IllegalArgumentException("spentOutputs has " + spentOutputs.length
+                        + " elements but transaction has " + txTo.countInputs() + " inputs");
+                }
+                for (int i = 0; i < spentOutputs.length; i++) {
+                    if (spentOutputs[i] == null || isNull(spentOutputs[i].getInner())) {
+                        throw new IllegalArgumentException("spentOutputs[" + i + "] is null or has been closed");
+                    }
+                }
             }
 
             try (var arena = Arena.ofConfined()) {
@@ -125,13 +141,12 @@ public class Script {
                 if (result == 0) {
                     byte status = statusPtr.get(ValueLayout.JAVA_BYTE, 0);
                     if (status == btck_ScriptVerifyStatus_OK()) {
-                        throw new KernelTypes.KernelException(
-                            KernelTypes.KernelException.ScriptVerifyError.INVALID);
+                        return false;
                     }
                     throw new KernelTypes.KernelException(
                         KernelTypes.KernelException.ScriptVerifyError.fromNative(status));
                 }
-                return result;
+                return true;
             }
         }
 

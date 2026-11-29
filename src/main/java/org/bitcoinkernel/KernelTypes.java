@@ -134,8 +134,7 @@ public class KernelTypes {
         public enum ScriptVerifyError {
             OK(btck_ScriptVerifyStatus_OK()),
             INVALID_FLAGS_COMBINATION(btck_ScriptVerifyStatus_ERROR_INVALID_FLAGS_COMBINATION()),
-            SPENT_OUTPUTS_REQUIRED(btck_ScriptVerifyStatus_ERROR_SPENT_OUTPUTS_REQUIRED()),
-            INVALID(0);
+            SPENT_OUTPUTS_REQUIRED(btck_ScriptVerifyStatus_ERROR_SPENT_OUTPUTS_REQUIRED());
 
             private final int nativeValue;
 
@@ -153,7 +152,7 @@ public class KernelTypes {
                         return value;
                     }
                 }
-                return INVALID;
+                throw new IllegalArgumentException("Invalid ScriptVerifyError: " + status);
             }
         }
 
