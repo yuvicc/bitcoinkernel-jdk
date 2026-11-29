@@ -89,6 +89,22 @@ public class Script {
                     txTo.countInputs() + " inputs");
             }
 
+            if ((flags & ~ScriptVerificationFlags.SCRIPT_VERIFY_ALL) != 0) {
+                throw new IllegalArgumentException("Invalid script verification flags: " + flags);
+            }
+
+            if (spentOutputs != null) {
+                if (spentOutputs.length > 0 && spentOutputs.length != txTo.countInputs()) {
+                    throw new IllegalArgumentException("spentOutputs has " + spentOutputs.length
+                        + " elements but transaction has " + txTo.countInputs() + " inputs");
+                }
+                for (int i = 0; i < spentOutputs.length; i++) {
+                    if (spentOutputs[i] == null || isNull(spentOutputs[i].getInner())) {
+                        throw new IllegalArgumentException("spentOutputs[" + i + "] is null or has been closed");
+                    }
+                }
+            }
+
             try (var arena = Arena.ofConfined()) {
                 int numOutputs = (spentOutputs != null) ? spentOutputs.length : 0;
                 MemorySegment outputPtrs;
