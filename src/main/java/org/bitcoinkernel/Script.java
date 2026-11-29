@@ -78,7 +78,7 @@ public class Script {
             this.ownsMemory = ownsMemory;
         }
 
-        public int verify(long amount, Transaction txTo, TransactionOutput[] spentOutputs,
+        public boolean verify(long amount, Transaction txTo, TransactionOutput[] spentOutputs,
                 int inputIndex, int flags) throws KernelTypes.KernelException {
             checkClosed();
             txTo.checkClosed();
@@ -141,13 +141,12 @@ public class Script {
                 if (result == 0) {
                     byte status = statusPtr.get(ValueLayout.JAVA_BYTE, 0);
                     if (status == btck_ScriptVerifyStatus_OK()) {
-                        throw new KernelTypes.KernelException(
-                            KernelTypes.KernelException.ScriptVerifyError.INVALID);
+                        return false;
                     }
                     throw new KernelTypes.KernelException(
                         KernelTypes.KernelException.ScriptVerifyError.fromNative(status));
                 }
-                return result;
+                return true;
             }
         }
 
