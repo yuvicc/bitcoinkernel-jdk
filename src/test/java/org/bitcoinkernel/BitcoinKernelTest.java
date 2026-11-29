@@ -483,6 +483,27 @@ public class BitcoinKernelTest {
                 scriptPubkey.verify(0, tx, new TransactionOutput[0], 0,
                     ScriptVerificationFlags.SCRIPT_VERIFY_TAPROOT);
             }, "Taproot without spent outputs should fail");
+
+            // Test 4: Unsupported flag bits
+            int unsupportedFlags = ScriptVerificationFlags.SCRIPT_VERIFY_ALL | (1 << 20);
+            assertThrows(IllegalArgumentException.class, () ->
+                scriptPubkey.verify(0, tx, new TransactionOutput[0], 0, unsupportedFlags),
+                "Unsupported flag bits should fail");
+
+            // Test 5: Wrong-length spentOutputs (tx has 1 input, passing 2 outputs)
+            try (TransactionOutput out1 = new TransactionOutput(scriptPubkey, 0L);
+                 TransactionOutput out2 = new TransactionOutput(scriptPubkey, 0L)) {
+                assertThrows(IllegalArgumentException.class, () ->
+                    scriptPubkey.verify(0, tx, new TransactionOutput[]{out1, out2}, 0, validFlags),
+                    "Wrong-length spentOutputs should fail");
+            }
+
+            // Test 6: Closed element in spentOutputs
+            TransactionOutput closedOutput = new TransactionOutput(scriptPubkey, 0L);
+            closedOutput.close();
+            assertThrows(IllegalArgumentException.class, () ->
+                scriptPubkey.verify(0, tx, new TransactionOutput[]{closedOutput}, 0, validFlags),
+                "Closed spentOutputs element should fail");
         }
 
         System.out.println("Verify input validation test passed");
